@@ -175,13 +175,17 @@ const hegemonyAlerts = (() => {
   }
 
   function activity(feed, name, countryCodes) {
+    const retrievedAt = Date.parse(feed.retrievedAt);
+    if (!Number.isFinite(retrievedAt)) return;
     const powers = (feed.powers || []).filter(power => !power.error && power.count > 0);
     if (powers.length < 4) return;
     const sources = powers.map(power => `${power.power}:${power.source}`).sort().join(',');
     const countries = new Map(countryCodes.map(country => [country, new Set()]));
     for (const power of powers) {
       for (const story of power.items || []) {
-        if (story.stance !== 'conf' || !story.title) continue;
+        const publishedAt = Date.parse(story.date);
+        if (story.stance !== 'conf' || !story.title || !Number.isFinite(publishedAt)
+          || publishedAt < retrievedAt - 48 * hour || publishedAt > retrievedAt) continue;
         const headline = story.title.trim().toLowerCase();
         for (const country of story.targets || []) {
           if (!countries.has(country)) countries.set(country, new Set());
